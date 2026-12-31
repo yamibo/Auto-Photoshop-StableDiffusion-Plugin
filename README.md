@@ -1,8 +1,6 @@
 
 
 # Auto-Photoshop-StableDiffusion-Plugin
-[![Become a Patron!](https://c5.patreon.com/external/logo/become_a_patron_button.png)](https://www.patreon.com/AbdullahAlfaraj)
-[![discord badge]][discord link]
 
 [discord badge]: https://flat.badgen.net/discord/members/3mVEtrddXJ
 [discord link]: https://discord.gg/3mVEtrddXJ
@@ -11,21 +9,8 @@
 
 With Auto-Photoshop-StableDiffusion-Plugin, you can directly use the capabilities of Automatic1111 Stable Diffusion in Photoshop without switching between programs. This allows you to easily use Stable Diffusion AI in a familiar environment. You can edit your Stable Diffusion image with all your favorite tools and save it right in Photoshop.
 
-## Maintained Version / 继续维护版本
+## Maintained Version
 
-### 中文说明
-
-本项目基于 Abdullah Alfaraj 开源的 Auto-Photoshop-StableDiffusion-Plugin 继续维护。原作者已经停更三年多，但这个插件仍然是我日常在 Photoshop 中使用 Stable Diffusion 的重要工具。因为长期使用中遇到了一些不方便的地方，所以决定在原 MIT 许可基础上继续开发。
-
-维护者：[@yamibo](https://github.com/yamibo) / [x.com/yamibo](https://x.com/yamibo)
-
-新的维护版本从 `1.5.0` 开始延续版本号。
-
-`1.5.0` 主要修改内容：
-
-- 默认打开插件时会保留上一次使用的提示词和生成参数。
-- 增加自定义预设管理器，支持保存、选择、排序、重命名和删除预设。
-- 提升中文界面的汉化完整度，尽量翻译插件自身界面中不必要的英文。
 
 ### English Note
 
@@ -41,31 +26,48 @@ Main changes in `1.5.0`:
 - Added a custom preset manager with saving, selection, sorting, renaming, and deletion support.
 - Improved Chinese localization coverage for the plugin UI, while keeping commonly accepted technical terms where appropriate.
 
+## 继续维护版本
+
+### 中文说明
+
+本项目基于 Abdullah Alfaraj 开源的 Auto-Photoshop-StableDiffusion-Plugin 继续维护。原作者已经停更三年多，但这个插件仍然是我日常在 Photoshop 中使用 Stable Diffusion 的重要工具。因为长期使用中遇到了一些不方便的地方，所以决定在原 MIT 许可基础上继续开发。
+
+维护者：[@yamibo](https://github.com/yamibo) / [x.com/yamibo](https://x.com/yamibo)
+
+新的维护版本从 `1.5.0` 开始延续版本号。
+
+`1.5.0` 主要修改内容：
+
+- 默认打开插件时会保留上一次使用的提示词和生成参数。
+- 增加自定义预设管理器，支持保存、选择、排序、重命名和删除预设。
+- 提升中文界面的汉化完整度，尽量翻译插件自身界面中不必要的英文。
+
+
 # Table of Contents
 - [Auto-Photoshop-StableDiffusion-Plugin](#auto-photoshop-stablediffusion-plugin)
 - [Table of Contents](#table-of-contents)
 - [Demo:](#demo) 
 - [Support Us On Patreon](#support-us-on-patreon)
 - [How to Install](#how-to-install)
-	- [Method 1: One Click Installer](#method-1-one-click-installer)
-	- [Method 2: The Unzip Method](#method-2-the-unzip-method)
-	- [Method 3: The UXP Method (for Developers/Programmers Only)](#method-3-the-uxp-method-instruction-for-developers)
+    - [Method 1: One Click Installer](#method-1-one-click-installer)
+    - [Method 2: The Unzip Method](#method-2-the-unzip-method)
+    - [Method 3: The UXP Method (for Developers/Programmers Only)](#method-3-the-uxp-method-instruction-for-developers)
 
 - [FAQ and Known Issues](#faq-and-known-issues)
-	- [What Photoshop version do I need to run the plugin?](#what-photoshop-version-do-i-need-to-run-the-plugin) 
-	- [Path Doesn't Exist](#path-doesnt-exist)
-	- [Plugin Load Failed](#plugin-load-failed)
-		- [No application are connected to the service](#no-application-are-connected-to-the-service)
-		- [Load command failed in App with ID PS and Version X.X.X](#load-command-failed-in-app-with-id-ps-and-version-xxx)
-	- [Exception in ASGI application / Expecting value: line 1 column 1](#exception-in-asgi-application--expecting-value-line-1-column-1)
-	- [No Generations and Plugin Server doesn't send messages. (Remote setup)](#no-generations-and-plugin-server-doesnt-send-messages-remote-setup)
-	
+    - [What Photoshop version do I need to run the plugin?](#what-photoshop-version-do-i-need-to-run-the-plugin) 
+    - [Path Doesn't Exist](#path-doesnt-exist)
+    - [Plugin Load Failed](#plugin-load-failed)
+        - [No application are connected to the service](#no-application-are-connected-to-the-service)
+        - [Load command failed in App with ID PS and Version X.X.X](#load-command-failed-in-app-with-id-ps-and-version-xxx)
+    - [Exception in ASGI application / Expecting value: line 1 column 1](#exception-in-asgi-application--expecting-value-line-1-column-1)
+    - [No Generations and Plugin Server doesn't send messages. (Remote setup)](#no-generations-and-plugin-server-doesnt-send-messages-remote-setup)
+    
 - [No GPU Options](#no-gpu-options)
-	- [Stable Horde](#stable-horde)
-	- [Colab](#colab)
-	
+    - [Stable Horde](#stable-horde)
+    - [Colab](#colab)
+    
 # Support Us On Patreon:
-By supporting us on [Patreon](https://www.patreon.com/AbdullahAlfaraj), you’ll help us continue to develop and improve the Auto-Photoshop-StableDiffusion-Plugin, making it even easier for you to use Stable Diffusion AI in a familiar environment. As a supporter, you’ll have the opportunity to provide feedback and suggestions for future development. Plus, you’ll get early access to new features and tutorials, as well as exclusive art tutorials and tips from a professional artist. We’re passionate about making AI approachable to artists and with your help, we can continue to do just that.	
+By supporting us on [Patreon](https://www.patreon.com/AbdullahAlfaraj), you’ll help us continue to develop and improve the Auto-Photoshop-StableDiffusion-Plugin, making it even easier for you to use Stable Diffusion AI in a familiar environment. As a supporter, you’ll have the opportunity to provide feedback and suggestions for future development. Plus, you’ll get early access to new features and tutorials, as well as exclusive art tutorials and tips from a professional artist. We’re passionate about making AI approachable to artists and with your help, we can continue to do just that.    
 # Auto-Photoshop-SD Backers and Sponsors:
 <h2>💎 Diamond</h2>
 <table>
@@ -288,7 +290,7 @@ set COMMANDLINE_ARGS= --api
 that will allow the plugin to communicate with the automatic1111 project. After saving close the "webui-user.bat" file and run it normally.
 
 6) run photoshop. go to edit -> prefrences -> plugins
-	1) make sure you check "Enable Developer Mode" checkbox
+    1) make sure you check "Enable Developer Mode" checkbox
 7) install "Adobe UXP Developer Tool" from here [Installation (adobe.com)](https://developer.adobe.com/photoshop/uxp/devtool/installation/)
    this tool will add the plugin into photoshop
 8) run Adobe UXP Developer Tool and click on "Add Plugin" button in the top right. Navigate to where you have "Auto-Photoshop-StableDiffusion-Plugin" folder and open "manifest.json"
@@ -305,7 +307,7 @@ git clone https://github.com/AbdullahAlfaraj/Auto-Photoshop-StableDiffusion-Plug
 1) edit [start_server.bat](start_server.bat) (or start_server.sh if on linux) to point to the remote installation of Automatic1111
 2) run "start_server.bat" inside "Auto-Photoshop-StableDiffusion-Plugin" directory
 3) run photoshop. go to edit -> prefrences -> plugins
-	1) make sure you check "Enable Developer Mode" checkbox
+    1) make sure you check "Enable Developer Mode" checkbox
 4) install "Adobe UXP Developer Tool" from here [Installation (adobe.com)](https://developer.adobe.com/photoshop/uxp/devtool/installation/)
    this tool will add the plugin into photoshop
 5) run Adobe UXP Developer Tool and click on "Add Plugin" button in the top right. Navigate to where you have "Auto-Photoshop-StableDiffusion-Plugin" folder and open "manifest.json"
