@@ -1,5 +1,6 @@
 // import { control_net, scripts, session_ts } from '../entry'
 // import * as session_ts from '../session/session'
+import { inDocument, targetId } from './target'
 import * as scripts from '../ultimate_sd_upscaler/scripts'
 import * as control_net from '../controlnet/entry'
 import { store as session_store } from '../session/session_store'
@@ -300,8 +301,10 @@ export class Txt2ImgMode extends Mode {
                 if (b_enable_control_net) {
                     //use control net
                     if (session_store.data.generation_number === 1) {
-                        session_store.data.controlnet_input_image =
-                            await io.getImg2ImgInitImage()
+                        await inDocument(targetId!, async () => {
+                            session_store.data.controlnet_input_image =
+                                await io.getImg2ImgInitImage()
+                        }, '读取 ControlNet 输入图')
                     }
                     // console.log(
                     //     'session_store.data.controlnet_input_image: ',

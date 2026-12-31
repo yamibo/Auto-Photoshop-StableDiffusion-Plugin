@@ -386,6 +386,16 @@ class SDTab extends React.Component<{}> {
                         </button>
                     </div>
                 </div>
+                {settings_tab_ts.store.data.selected_backend === 'Automatic1111' &&
+                    !settings_tab_ts.store.data.bTurnOffServerStatusAlert &&
+                    settings_tab_ts.store.data.extension_type !== 'none' &&
+                    !session_store.data.auto_photoshop_sd_extension_status && (
+                        <div style={{ padding: '4px 8px' }}>
+                            {settings_tab_ts.store.data.extension_type === 'proxy_server'
+                                ? '代理服务未响应，请确认服务已启动后刷新。'
+                                : 'Auto-Photoshop-SD 扩展未响应，请确认 WebUI 已加载扩展后刷新。'}
+                        </div>
+                    )}
                 <div id="sdBtnContainer">
                     {/* <SpMenu
                         title="use lora in your prompt"

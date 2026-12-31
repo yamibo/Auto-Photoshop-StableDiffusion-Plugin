@@ -243,7 +243,7 @@ async function getSettings(session_data) {
 
         //const hScale = html_manip.getSliderSdValue_Old('hrScale',1)
 
-        const uniqueDocumentId = await getUniqueDocumentId()
+        const uniqueDocumentId = session_data.doc_uuid || await getUniqueDocumentId()
         const h_denoising_strength = sd_tab_store.data.hr_denoising_strength
 
         //Note: store the sampler names in json file if auto is offline or auto api is unmounted

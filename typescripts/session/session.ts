@@ -1,4 +1,5 @@
 import { app } from 'photoshop'
+import { inDocument, targetId } from './target'
 // import { control_net, preview, viewer, progress } from '../entry'
 import * as progress from '../session/progress'
 
@@ -45,19 +46,6 @@ reaction(
         html_manip.setInitImageMaskSrc(
             mask ? 'data:image/png;base64,' + mask : g_image_not_found_url
         )
-    }
-)
-reaction(
-    () => {
-        return store.data.auto_photoshop_sd_extension_status
-    },
-    (auto_photoshop_sd_extension_status: boolean) => {
-        if (auto_photoshop_sd_extension_status) {
-        } else {
-            app.showAlert(
-                'Please install the Auto-Photoshop-SD Extension from Automatic1111 Extensions tab '
-            )
-        }
     }
 )
 function hasSelectionChanged(new_selection: any, old_selection: any) {
@@ -180,7 +168,7 @@ export class Session {
         try {
             //TODO: refactor incrementSessionID() to io.ts
             async function incrementSessionID() {
-                const uuid = await io.getUniqueDocumentId()
+                const uuid = store.data.doc_uuid
                 const last_session_id = await io.IOJson.loadSessionIDFromFile(
                     uuid
                 )
@@ -188,15 +176,19 @@ export class Session {
                 await io.IOJson.saveSessionID(current_session_id, uuid)
                 return current_session_id
             }
-            store.data.current_session_id = await incrementSessionID()
-
             store.data.mode = mode
             store.data.rb_mode = sd_tab_store.data.rb_mode
 
             if (modeToClassMap.hasOwnProperty(store.data.mode)) {
-                const { selectionInfo, init_image, mask } =
-                    await modeToClassMap[store.data.mode].initializeSession()
+                let inputs: any
+                await inDocument(targetId!, async () => {
+                    store.data.doc_uuid = await io.getUniqueDocumentId()
+                    if (!store.data.doc_uuid) throw new Error('无法读取原文档标识')
+                    inputs = await modeToClassMap[store.data.mode].initializeSession()
+                }, '读取生成选区')
+                const { selectionInfo, init_image, mask } = inputs
                 store.data.selectionInfo = selectionInfo
+                store.data.current_session_id = await incrementSessionID()
                 if (init_image) {
                     // const opaque_init_image = await io.fixTransparentEdges(
                     //     init_image
@@ -251,8 +243,9 @@ export class Session {
     }
     static async getSettings(session_data: any) {
         const ui_settings = await modeToClassMap[store.data.mode].getSettings(
-            session_data
+            { ...session_data, doc_uuid: store.data.doc_uuid }
         )
+        ui_settings.uniqueDocumentId = store.data.doc_uuid
         ui_settings['session_id'] = store.data.current_session_id
         store.data.ui_settings = ui_settings
         return ui_settings
@@ -298,10 +291,9 @@ export class Session {
             this.initializeGeneration()
 
             store.data.is_active = true
-            this.getProgress()
-
             const { selectionInfo, init_image, mask } =
                 await this.initializeSession(mode)
+            this.getProgress()
             var ui_settings = await this.getSettings({
                 selectionInfo,
                 init_image,
@@ -413,7 +405,9 @@ export class Session {
         }
         const auto1111Progress = async () => {
             try {
+                const timerId = progress.Progress.timer_id
                 let json = await progress.requestProgress()
+                if (timerId !== progress.Progress.timer_id) return
                 const can_update = progress.store.data.can_update
                 if (!can_update) {
                     return null

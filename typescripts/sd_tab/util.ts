@@ -243,61 +243,39 @@ export async function refreshModels() {
     return b_result
 }
 
-async function promptForUpdate(header_message: any, long_message: any) {
-    const shell = require('uxp').shell
+const repository = 'yamibo/Auto-Photoshop-StableDiffusion-Plugin'
 
-    ;(async () => {
-        const buttons = ['Cancel', 'OK']
-        const r1 = await dialog_box.prompt(
-            header_message,
-            long_message,
-            buttons
-            // 'Please Update you Plugin. it will take about 10 seconds to update',
-            // 'update from discord, update from github'[
-            // ['Cancel', 'Discord', 'Github']
-            // ('Cancel', 'OK')
-            // ]
-        )
-        let url
-        try {
-            if (r1 === 'Cancel') {
-                /* cancelled or No */
-                console.log('cancel')
-            } else if (r1 === 'Github') {
-                url =
-                    'https://github.com/AbdullahAlfaraj/Auto-Photoshop-StableDiffusion-Plugin'
-                // await py_re.openUrlRequest(url)
-            } else if (r1 === 'Discord') {
-                console.log('Discord')
-                // url = 'https://discord.gg/3mVEtrddXJ'
-                // url = 'https://discord.gg/YkUJXYWK3c'
-                // await py_re.openUrlRequest(url)
-            } else if (r1 === 'Ok') {
-            }
-            // console.log('url: ', url)
-        } catch (e) {
-            console.warn(e, url)
-        }
-    })()
-}
-export async function updateClickEventHandler(current_version: string) {
+export async function updateClickEventHandler(currentVersion: string) {
+    let latest: string
     try {
-        const online_data = await general.requestOnlineData()
-        const b_need_update = general.compareVersions(
-            current_version,
-            online_data.new_version
+        const response = await fetch(
+            `https://api.github.com/repos/${repository}/releases/latest`
         )
-
-        let header_message = 'Your Plugin is up to date.'
-        let long_message = ''
-        if (b_need_update) {
-            header_message = `New Version is Available (${online_data.new_version})`
-            long_message = online_data.update_message
+        if (response.status !== 200) throw new Error(`GitHub HTTP ${response.status}`)
+        latest = (await response.json()).tag_name
+        if (!general.compareVersions(currentVersion, latest)) {
+            return dialog_box.prompt('无需更新', `当前版本：${currentVersion}，已发布版本：${latest}。`, ['确定'])
         }
+    } catch (error) {
+        console.warn(error)
+        const detail = error instanceof Error ? error.message : String(error)
+        return dialog_box.prompt('检查更新失败', `无法获取 GitHub 最新版本信息：${detail}。不影响图片生成。`, ['确定'])
+    }
 
-        await promptForUpdate(header_message, long_message)
-    } catch (e) {
-        console.warn(e)
+    const choice = await dialog_box.prompt(
+        `发现新版本 ${latest}`,
+        `当前版本：${currentVersion}。请前往 GitHub 下载新版 .ccx 文件，双击安装。`,
+        ['取消', '前往下载']
+    )
+    if (choice !== '前往下载') return
+
+    const url = `https://github.com/${repository}/releases/tag/${latest}`
+    try {
+        const error = await require('uxp').shell.openExternal(url)
+        if (error) throw new Error(error)
+    } catch (error) {
+        console.warn(error)
+        await dialog_box.prompt('无法打开浏览器', `请手动访问：${url}`, ['确定'])
     }
 }
 

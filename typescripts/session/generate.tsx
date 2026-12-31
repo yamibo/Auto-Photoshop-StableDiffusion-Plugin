@@ -7,6 +7,8 @@ import { observer } from 'mobx-react'
 // import { sd_tab_ts, session_ts, viewer } from '../entry'
 import { store as session_store } from '../session/session_store'
 import { Session } from '../session/session'
+import { bindTarget, inDocument, isCurrentTarget, targetId } from './target'
+import { Progress, store as progressStore } from './progress'
 // import * as sd_tab_ts from '../sd_tab/sd_tab'
 import { store as sd_tab_store } from '../sd_tab/util'
 import * as viewer from '../viewer/viewer'
@@ -137,7 +139,7 @@ const ToolbarGenerateButtons = observer(() => {
         </div>
     )
 })
-const canStartSession = async () => {
+const canStartSession = async (id: number) => {
     // check for automatic1111 connection: fail if false
     // check for automatic1111 api: fail if false
     // check for having a background layer: create if false
@@ -153,13 +155,15 @@ const canStartSession = async () => {
             can_start_session = true
         } else {
             can_start_session = await note.Notification.inactiveSelectionArea(
-                session_store.data.is_active,
+                session_store.data.is_active && targetId === id,
                 'Reuse Selection'
             )
             if (can_start_session) {
                 //end current session and start a new one
                 Session.endSession()
-                await psapi.reSelectMarqueeExe(session_store.data.selectionInfo)
+                await inDocument(id, async () => {
+                    await psapi.reSelectMarqueeExe(session_store.data.selectionInfo)
+                }, '恢复生成选区')
             }
         }
 
@@ -181,27 +185,37 @@ const resetBatch = () => {
     session_store.data.is_interrupted = false
 }
 
-const handleGenerate = async () => {
-    //save the active layer:
-    const active_layer = app.activeDocument.activeLayers[0]
-    //save user input for later
-
-    //1) save selection as channel
-
-    await selection.selectionToChannel('mask')
-
-    await initializeBackground() //fix background if there is a need
-    console.log('mode: ', sd_tab_store.data.mode)
+async function cleanPreview() {
+    if (!progressStore.data.progress_layer || targetId === undefined) return
     try {
-        if (!(await canStartSession())) {
-            return void 0
-        }
+        await inDocument(targetId, () => Progress.deleteProgressLayer(), '清除生成预览')
+    } catch (error) {
+        console.warn(error)
+    }
+}
+
+let busy = false
+export const ignoreSelectionChange = () => busy && !isCurrentTarget()
+
+const handleGenerate = async () => {
+    if (busy || !app.activeDocument) return
+    const id = app.activeDocument.id
+    const active_layer = app.activeDocument.activeLayers[0]
+    busy = true
+    try {
+        await inDocument(id, async () => {
+            await selection.selectionToChannel('mask')
+            await initializeBackground()
+        }, '准备生成选区')
+        if (app.activeDocument?.id !== id || !(await canStartSession(id))) return
+        bindTarget(id)
+        progressStore.data.progress_layer = null
         var { output_images, response_json, ui_settings } =
             await Session.generate(sd_tab_store.data.mode)
 
         if (session_store.data.is_interrupted) {
             //reselect the layer that was selected before the generation start
-            await psapi.selectLayersExe([active_layer])
+            if (isCurrentTarget()) await psapi.selectLayersExe([active_layer])
             return void 0
         }
 
@@ -225,25 +239,33 @@ const handleGenerate = async () => {
                 Array(output_images.length).fill(ui_settings['mask'])
             )
         }
-        console.log('session_store.toJsFunc(): ', session_store.toJsFunc())
+        if (output_images.length) {
+            viewer_store.data.is_stored = Array(output_images.length).fill(false)
+            await viewer.handleOutputImageThumbnailClick(output_images.length - 1)
+            return true
+        }
     } catch (e) {
         console.error(e)
         console.warn('output_images: ', output_images)
         console.warn('response_json: ', response_json)
         console.warn('ui_settings: ', ui_settings)
+    } finally {
+        await cleanPreview()
+        busy = false
     }
 }
 
 const handleGenerateMore = async () => {
+    if (busy || targetId === undefined || !session_store.data.is_active) return
+    busy = true
     try {
-        //save the active layer:
-        const active_layer = app.activeDocument.activeLayers[0]
+        const active_layer = isCurrentTarget() ? app.activeDocument.activeLayers[0] : null
 
         var { output_images, response_json, ui_settings } =
             await Session.generateMore()
 
         if (session_store.data.is_interrupted) {
-            await psapi.selectLayersExe([active_layer]) // reselect the layer that was active layer before the generation start
+            if (active_layer && isCurrentTarget()) await psapi.selectLayersExe([active_layer])
             return void 0
         }
 
@@ -283,7 +305,10 @@ const handleGenerateMore = async () => {
             //     )
             // )
         }
-        // viewer.store.updateProperty('images', output_images)
+        if (output_images.length) {
+            await viewer.handleOutputImageThumbnailClick(viewer_store.data.images.length - 1)
+            return true
+        }
         // console.log(
         //     'session_store.toJsFunc(): ',
         //     session_store.toJsFunc()
@@ -292,6 +317,9 @@ const handleGenerateMore = async () => {
         console.error(e)
         console.warn('output_images: ', output_images)
         console.warn('response_json: ', response_json)
+    } finally {
+        await cleanPreview()
+        busy = false
     }
 }
 
@@ -301,7 +329,11 @@ const handleGenerateBatch = async () => {
             sd_tab_store.data.batch_count
         )
 
-        await handleGenerate() //first generation is always use handleGenerate
+        if (busy) return
+        if (!(await handleGenerate())) {
+            resetBatch()
+            return
+        }
         for (
             let i = 1;
             i < numberOfBatchCount && !session_store.data.is_interrupted;
@@ -311,7 +343,7 @@ const handleGenerateBatch = async () => {
             //     break
             // }
             // g_current_batch_index = i
-            await handleGenerateMore()
+            if (!(await handleGenerateMore())) break
         }
         resetBatch()
         // g_batch_count_interrupt_status = false // reset for next generation
@@ -336,7 +368,7 @@ const handleGenerateMoreBatch = async () => {
             //     break
             // }
             // g_current_batch_index = i
-            await handleGenerateMore()
+            if (!(await handleGenerateMore())) break
         }
 
         // g_batch_count_interrupt_status = false // reset for next generation

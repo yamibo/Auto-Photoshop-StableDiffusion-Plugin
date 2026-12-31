@@ -13,8 +13,6 @@ let g_version =
     JSON.parse(require('fs').readFileSync('plugin:manifest.json', 'utf-8'))
         .version
 let g_sd_url = 'http://127.0.0.1:7860'
-let g_online_data_url =
-    'https://raw.githubusercontent.com/AbdullahAlfaraj/Auto-Photoshop-StableDiffusion-Plugin/master/utility/online_data.json'
 const Jimp = require('./jimp/browser/lib/jimp.min')
 const Enum = require('./enum')
 const helper = require('./helper')
@@ -73,6 +71,7 @@ const {
     viewer_util,
     preview,
     // session_ts,
+    generate: generationControls,
     session_store,
     progress,
     sd_tab_ts,
@@ -233,8 +232,10 @@ async function calcWidthHeightFromSelection(selectionInfo) {
 //REFACTOR: rename to newSelectionEventHandler and move to session.js
 const eventHandler = async (event, descriptor) => {
     try {
+        if (generationControls.ignoreSelectionChange()) return
         console.log(event, descriptor)
         const new_selection_info = await psapi.getSelectionInfoExe()
+        if (generationControls.ignoreSelectionChange()) return
         session_store.updateProperty(
             'current_selection_info',
             new_selection_info
@@ -426,6 +427,11 @@ async function checkAutoStatus() {
             g_automatic_status = Enum.AutomaticStatusEnum['RunningWithApi']
 
             const extension_url = py_re.getExtensionUrl()
+            if (!extension_url) {
+                session_store.data.auto_photoshop_sd_extension_status = true
+                html_manip.setProxyServerStatus('disconnected', 'connected')
+                return g_automatic_status
+            }
             const full_url = `${extension_url}/heartbeat`
             const heartbeat = (await api.requestGet(full_url))?.heartbeat
 
@@ -440,6 +446,7 @@ async function checkAutoStatus() {
             }
             // html_manip.setProxyServerStatus('connected','disconnected')
         } else {
+            session_store.data.auto_photoshop_sd_extension_status = true
             html_manip.setAutomaticStatus('disconnected', 'connected')
 
             if (await sdapi.isWebuiRunning()) {

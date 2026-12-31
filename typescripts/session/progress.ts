@@ -5,7 +5,8 @@ import Locale from '../locale/locale'
 import { store as session_store } from '../session/session_store'
 // import { session_ts } from '../entry'
 // import * as session_ts from '../session/session'
-import { app, core } from 'photoshop'
+import { core } from 'photoshop'
+import { isCurrentTarget, targetId } from './target'
 
 const executeAsModal = core.executeAsModal
 
@@ -23,12 +24,15 @@ export const store = new AStore({
 declare let g_sd_url: string
 
 async function updateProgressImage(progress_base64: string) {
+    if (!isCurrentTarget()) return
+    const id = targetId
     try {
         store.data.can_update_progress_layer = false
         await executeAsModal(
             async (context: any) => {
+                if (!store.data.can_update || id !== targetId || !isCurrentTarget()) return
                 const history_id = await context.hostControl.suspendHistory({
-                    documentID: app.activeDocument.id, //TODO: change this to the session document id
+                    documentID: id,
                     name: 'Progress Image',
                 })
                 await Progress.deleteProgressLayer() // delete the old progress layer
@@ -69,6 +73,8 @@ reaction(
         return store.data.progress_image
     },
     async (progress_image) => {
+        if (!progress_image) return
+        const timer = Progress.timer_id
         if (store.data.progress_image_height === 0) {
             const { width, height } = await io.getImageSize(progress_image)
             store.data.progress_image_height = height
@@ -78,11 +84,13 @@ reaction(
 
         if (
             b_update_progress_layer &&
+            timer === Progress.timer_id &&
             session_store.data.ui_settings.batch_size === 1 &&
             store.data.can_update_progress_layer &&
             store.data.can_update // progress is still active
         ) {
-            await updateProgressImage(progress_image)
+            Progress.pending = updateProgressImage(progress_image)
+            await Progress.pending
         }
     }
 )
@@ -105,6 +113,7 @@ export async function requestProgress() {
 }
 
 export class Progress {
+    static pending: Promise<void> = Promise.resolve()
     static timer_id: any = null
     static async deleteProgressImage() {
         // preview.store.updateProperty('image', null)
@@ -113,8 +122,10 @@ export class Progress {
     }
 
     static async deleteProgressLayer() {
+        if (!store.data.progress_layer || !isCurrentTarget()) return
         try {
             await layer_util.deleteLayers([store.data.progress_layer]) // delete the old progress layer
+            store.data.progress_layer = null
         } catch (e) {
             console.warn(e)
         }
@@ -144,11 +155,8 @@ export class Progress {
             console.warn(e)
         }
         try {
-            if (callback?.constructor.name === 'AsyncFunction') {
-                await callback() // may cause an issue if this an async
-            } else {
-                callback() // may cause an issue if this an async
-            }
+            await this.pending
+            await callback()
         } catch (e) {
             console.warn(e)
         }

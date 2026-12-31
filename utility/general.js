@@ -1,5 +1,3 @@
-const { requestGet } = require('./api')
-
 function newOutputImageName(format = 'png') {
     const random_id = Math.floor(Math.random() * 100000000000 + 1) // Date.now() doesn't have enough resolution to avoid duplicate
     const image_name = `output- ${Date.now()}-${random_id}.${format}`
@@ -34,27 +32,19 @@ function mapRange(x, in_min, in_max, out_min, out_max) {
     return ((x - in_min) * (out_max - out_min)) / (in_max - in_min) + out_min
 }
 
-function compareVersions(version_1, version_2) {
-    //remove the first character v
-    version_1 = version_1.slice(1)
-    const increments_1 = version_1.split('.').map((sn) => parseInt(sn))
-
-    version_2 = version_2.slice(1)
-    const increments_2 = version_2.split('.').map((sn) => parseInt(sn))
-
-    let b_older = false // true if version_1 is < than version_2, false if version_1 >= older
-    for (let i = 0; i < increments_1.length; ++i) {
-        if (increments_1[i] < increments_2[i]) {
-            b_older = true
-            break
+function compareVersions(current, latest) {
+    function parse(version) {
+        if (typeof version !== 'string' || !/^v?\d+\.\d+\.\d+$/.test(version)) {
+            throw new Error('Invalid plugin version')
         }
+        return version.replace(/^v/, '').split('.').map(Number)
     }
-    return b_older
-}
-async function requestOnlineData() {
-    const { requestGet } = require('./api')
-    const online_data = await requestGet(g_online_data_url)
-    return online_data
+    const local = parse(current)
+    const remote = parse(latest)
+    for (let i = 0; i < local.length; i++) {
+        if (local[i] !== remote[i]) return local[i] < remote[i]
+    }
+    return false
 }
 function nearestMultiple(input, multiple) {
     //use the following formula for finding the upper value instead of the lower.
@@ -99,7 +89,6 @@ module.exports = {
 
     mapRange,
     compareVersions,
-    requestOnlineData,
     nearestMultiple,
     sudoTimer,
     countNewLines,

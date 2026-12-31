@@ -23,7 +23,7 @@ import * as progress from '../session/progress'
 import * as settings_tab_ts from '../settings/settings'
 
 import { store as session_store } from '../session/session_store'
-import { reaction } from 'mobx'
+import { withTarget } from '../session/target'
 import {
     GenerationModeEnum,
     MaskModeEnum,
@@ -57,40 +57,6 @@ function findClickType(event: any) {
     }
     return click_type
 }
-
-const timer = (ms: any) => new Promise((res) => setTimeout(res, ms))
-//when a generation is done, add the last generated image from the viewer to tha canvas
-reaction(
-    () => {
-        return store.data.images
-    },
-    async (images: string[]) => {
-        try {
-            if (images.length > 0) {
-                let attempts: number = 5
-                store.data.is_stored = Array(images.length).fill(false)
-                while (attempts > 0) {
-                    if (!progress.store.data.can_update) {
-                        await timer(2000)
-                        await handleOutputImageThumbnailClick(images.length - 1)
-                        break
-                    }
-
-                    attempts -= 1
-
-                    console.log('waiting 1000:')
-                    console.log(
-                        'progress.store.data.can_update:',
-                        progress.store.data.can_update
-                    )
-                    await timer(2000)
-                }
-            }
-        } catch (e) {
-            console.warn(e)
-        }
-    }
-)
 
 const add_new = async (
     base64: string,
@@ -221,12 +187,10 @@ export const addWithHistory = async (
                 console.warn(e)
             }
 
-            layer = await add_new(base64, mask, selectionInfo, mode)
-
             try {
-                await context.hostControl.resumeHistory(history_id)
-            } catch (e) {
-                console.warn(e)
+                layer = await add_new(base64, mask, selectionInfo, mode)
+            } finally {
+                if (history_id) await context.hostControl.resumeHistory(history_id)
             }
         },
         {
@@ -240,7 +204,7 @@ const remove = async (layer: any) => {
     await layer_util.deleteLayers([layer]) // delete previous layer
 }
 
-const addAll = async () => {
+const addAll = () => withTarget(async () => {
     let i = 0
     for (let i = 0; i < store.data.images.length; i++) {
         if (
@@ -258,25 +222,25 @@ const addAll = async () => {
     }
 
     Session.endSession()
-}
-const discardAll = async () => {
+})
+const discardAll = () => withTarget(async () => {
     for (let i = 0; i < store.data.images.length; i++) {
         await remove(store.data.layers[i])
     }
 
     Session.endSession()
-}
+})
 const onlySelected = () => {
     Session.endSession()
 }
 export const handleOutputImageThumbnailClick = async (
     index: number,
     event?: any
-) => {
+) => withTarget(async () => {
+    if (!store.data.can_click || !store.data.images[index]) return
     try {
-        if (!store.data.can_click) return null
-
         store.data.can_click = false
+        await progress.Progress.deleteProgressLayer()
         const prev_index = store.data.prev_index
         const image = store.data.images[index] || ''
         const is_stored = store.data.is_stored[index] || false
@@ -390,11 +354,10 @@ export const handleOutputImageThumbnailClick = async (
             store.data.prev_index = -1
         }
         store.data.class_name = [...store.data.class_name]
-    } catch (e) {
-        console.warn(e)
+    } finally {
+        store.data.can_click = true
     }
-    store.data.can_click = true
-}
+})
 const Viewer = observer(() => {
     // console.log('rendered', store.toJsFunc())
     const display_button: Boolean =
@@ -547,11 +510,13 @@ const Viewer = observer(() => {
                                 {
                                     ComponentType: MoveToCanvasSvg,
                                     callback: async (index: number) => {
-                                        await moveImageToLayer(
-                                            mask_store.data.images[index],
-                                            session_store.data.selectionInfo,
-                                            'mask'
-                                        )
+                                        await withTarget(async () => {
+                                            await moveImageToLayer(
+                                                mask_store.data.images[index],
+                                                session_store.data.selectionInfo,
+                                                'mask'
+                                            )
+                                        })
                                     },
                                 },
                             ]}
